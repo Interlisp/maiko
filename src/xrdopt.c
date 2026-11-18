@@ -15,6 +15,8 @@
 #include <X11/Xresource.h>  // for XrmoptionSepArg, XrmGetResource, Xrmoptio...
 #include <errno.h>          // for errno
 // #include <limits.h>         // for PATH_MAX
+#include "etherdefs.h"
+
 #include <sys/param.h>   // for MAXPATHLEN
 #include <stdio.h>       // for fprintf, NULL, stderr, sscanf
 #include <stdlib.h>      // for getenv, exit, strtol
@@ -358,15 +360,12 @@ void read_Xoption(int *argc, char *argv[]) {
     int b[6];
     XrmValueCopy(tmp, value, sizeof(tmp));
 #if defined(USE_DLPI)
-    if (sscanf(tmp, "%d:%x:%x:%x:%x:%x:%x", &ether_fd, &b[0], &b[1], &b[2], &b[3], &b[4], &b[5]) ==
-        7)
+    if (parse_fd_mac_ifname(tmp, &ether_fd, ether_host, NULL))
 #elif defined(USE_NIT)
-    if (sscanf(tmp, "%d:%x:%x:%x:%x:%x:%x:%s", &ether_fd, &b[0], &b[1], &b[2], &b[3], &b[4], &b[5],
-               snit.snit_ifname) == 8)
+    if (parse_fd_mac_ifname(tmp, &ether_fd, ether_host, snit.snit_ifname))
 #endif
     {
-      for (int i = 0; i < 6; i++)
-        ether_host[i] = b[i] & 0xff;
+      ether_enabled = 1;
     } else {
       (void)fprintf(stderr, "Missing or bogus -E or ldex.EtherNet resource argument\n");
       ether_fd = -1;
@@ -385,20 +384,12 @@ void read_Xoption(int *argc, char *argv[]) {
       /* assume it's an interface name for which we do not know the address */
       ether_enabled = 1;
       strlcpy(ether_ifname, tmp, sizeof(ether_ifname));
+    } else if (parse_fd_mac_ifname(tmp, NULL, ether_host, ether_ifname)) {
+      ether_enabled = 1;
     } else {
-      fields =
-          sscanf(tmp, "%x:%x:%x:%x:%x:%x%%%31s", &b[0], &b[1], &b[2], &b[3], &b[4], &b[5], ifname);
-      if (fields == 6 || fields == 7) {
-        ether_enabled = 1;
-        for (int i = 0; i < 6; i++)
-          ether_host[i] = b[i] & 0xff;
-        if (fields == 7)
-          strlcpy(ether_ifname, ifname, sizeof(ether_ifname));
-      } else {
-        (void)fprintf(stderr, "Invalid argument for -E or ldex.EtherNet resource: %s (X/pcap)\n",
-                      tmp);
-        exit(1);
-      }
+      (void)fprintf(stderr, "Invalid argument for -E or ldex.EtherNet resource: %s (X/pcap)\n",
+                    tmp);
+      exit(1);
     }
   }
 #endif /* defined(MAIKO_ENABLE_ETHERNET) && defined(USE_PCAP) */

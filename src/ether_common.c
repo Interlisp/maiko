@@ -9,9 +9,13 @@
 
 #include "version.h"
 
-#include <unistd.h>
+#include <ctype.h>
+#include <limits.h>
+#include <stdbool.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
+#include <unistd.h>
 
 #include "lsptypes.h"
 #include "lspglob.h"
@@ -41,6 +45,65 @@ u_char *ether_buf = NULL; /* address of receive buffer */
 /*
  * public procedures
  */
+
+/**
+ * Parse a MAC address with optional trailing interface name.
+ *
+ * Parses a string of the form aa:bb:cc:dd:ee:ff%ifname
+ * where each octet is 1-2 hexadecimal digits separated by colons,
+ * and an optional interface name follows a '%' delimiter.
+ *
+ * input       null terminated input string to parse. Must not be NULL.
+ * mac         Six-byte array for parsed MAC address.
+ * ifname      Buffer of at least 32 bytes for the interface
+ *             name, NUL-terminated. Set to the empty string if no
+ *             interface name is present, or an error occurs.
+ *
+ * returns  true if the string was a valid MAC address (with or without an
+ *          interface suffix)
+ * returns  false on any error: NULL input, octet value greater than 0xFF,
+            missing ':' separator, or an interface name that is too long.
+ */
+#define MAXFD 1024 * 1024
+bool parse_fd_mac_ifname(const char *input, int *filedesc, u_char mac[6], char *ifname) {
+
+  char *end;
+  unsigned long number;
+  
+  /* optionally parse decimal file descriptor */
+  if (filedesc) {
+    number = strtoul(input, (char **)&end, 10);
+    if (end == input || number > MAXFD || *end != '%') {
+      return false;
+    }
+    *filedesc = number;
+    input = end + 1;
+  }
+
+  /* parse 6 octets for the MAC address */
+  for (int i = 0; i < 6; i++) {
+    number = strtoul(input, (char **)&end, 16);
+    if (end == input || number > UCHAR_MAX) {
+      return false;
+    }
+    mac[i] = (u_char)number;
+    input = end;                   /* advance to next field */
+    if (i < 5 && *input++ != ':') { /* check separator between mac bytes */
+      return false;
+    }
+  }
+
+  /* optionally parse interface name string */
+  if (ifname && *input++ == '%') {           /* optional interface name */
+    size_t length = strlen(input);
+    if (length > 31) {             /* interface name too long */
+      return false;
+    }
+    memcpy(ifname, input, length);
+    ifname[length] = '\0';
+  }
+  return true;
+}
 
 /************************************************************************/
 /*              i n i t _ i f p a g e _ e t h e r                       */

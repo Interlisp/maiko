@@ -524,20 +524,12 @@ int main(int argc, char *argv[]) {
     else if (!strcmp(argv[i], "-E")) { /**** ethernet info	****/
       int b0, b1, b2, b3, b4, b5;
 #if defined(USE_DLPI)
-      if (argc > ++i &&
-          sscanf(argv[i], "%d:%x:%x:%x:%x:%x:%x", &ether_fd, &b0, &b1, &b2, &b3, &b4, &b5) == 7)
+      if (argc > ++i && parse_fd_mac_ifname(argv[i], &ether_fd, ether_host, NULL))
 #elif defined(USE_NIT)
-      if (argc > ++i && sscanf(argv[i], "%d:%x:%x:%x:%x:%x:%x:%s", &ether_fd, &b0, &b1, &b2, &b3,
-                               &b4, &b5, snit.snit_ifname) == 8)
+      if (argc > ++i && parse_fd_mac_ifname(argv[i], &ether_fd, ether_host, snit.snit_ifname))
 #endif /* USE_DLPI */
       {
         ether_enabled = 1;
-        ether_host[0] = b0;
-        ether_host[1] = b1;
-        ether_host[2] = b2;
-        ether_host[3] = b3;
-        ether_host[4] = b4;
-        ether_host[5] = b5;
       } else {
         (void)fprintf(stderr, "Missing or bogus -E argument (dlpi/nit)\n");
         ether_fd = -1;
@@ -600,28 +592,8 @@ int main(int argc, char *argv[]) {
 #endif /* defined(MAIKO_ENABLE_ETHERNET) && defined(USE_NETHUB) */
 #if defined(MAIKO_ENABLE_ETHERNET) && defined(USE_PCAP)
     else if (!strcmp(argv[i], "-E")) {
-      ether_enabled = 1;
-      if (argc > ++i) {
-        int fields;
-        int b[6];
-        char ifname[32] = {0};
-        if (strchr(argv[i], ':') == NULL && strchr(argv[i], '%') == NULL) {
-          /* assume it's an interface name for which we do not know the address */
-          strlcpy(ether_ifname, argv[i], sizeof(ether_ifname));
-        } else {
-          fields = sscanf(argv[i], "%x:%x:%x:%x:%x:%x%%%31s", &b[0], &b[1], &b[2], &b[3], &b[4],
-                          &b[5], ifname);
-          /* TBD: see comments in xrdopts.c regarding determining ifname and MAC address */
-          if (fields == 6 || fields == 7) {
-            for (int x = 0; x < 6; x++)
-              ether_host[x] = b[x] & 0xFF;
-            if (fields == 7)
-              strlcpy(ether_ifname, ifname, sizeof(ether_ifname));
-          } else {
-            (void)fprintf(stderr, "Invalid argument for -E (pcap)\n");
-            exit(1);
-          }
-        }
+      if (argc > ++i && parse_fd_mac_ifname(argv[i], NULL, ether_host, ether_ifname)) {
+        ether_enabled = 1;
       } else {
         (void)fprintf(stderr, "Missing argument after -E\n");
         exit(1);
