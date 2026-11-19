@@ -51,22 +51,22 @@ LispPTR N_OP_ubfloat2(int a2, int a1, int alpha) {
     case 4: /* div */ ans = arg2 / arg1; break;
     case 5: /* gt */
       if (arg2 > arg1) {
-        return (ATOM_T);
-      } else {
-        return (NIL_PTR);
+        return ATOM_T;
       }
+      return NIL_PTR;
+
     case 6: /* max */
       if (arg2 > arg1) {
-        return (a2);
-      } else {
-        return (a1);
+        return a2;
       }
+      return a1;
+
     case 7: /* min */
       if (arg2 > arg1) {
-        return (a1);
-      } else {
-        return (a2);
+        return a1;
       }
+      return a2;
+
     case 8: /* rem */ ans = fmodf(arg2, arg1); break;
     default: ERROR_EXIT(a1);
   } /* end switch */
@@ -75,7 +75,7 @@ LispPTR N_OP_ubfloat2(int a2, int a1, int alpha) {
   if (FPTEST(ans)) {
     ERROR_EXIT(a1);
   }
-  return (ret);
+  return ret;
 
 } /* end N_OP_ub2() */
 
