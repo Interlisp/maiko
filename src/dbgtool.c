@@ -213,14 +213,14 @@ LispPTR get_pvar_name(struct frameex1 *fx_addr68k, DLword offset) {
 
 #ifdef BIGATOMS
   if (i < (fnobj->ntsize >> 1)) {
-    return ((LispPTR) * (first_table));
+    return *first_table;
+  }
 #else
   if (i < fnobj->ntsize) {
-    return ((LispPTR)GETWORD(first_table));
-#endif
-  } else {
-    return (LOCAL_PVAR); /* Pvar was local */
+    return (LispPTR)GETWORD(first_table);
   }
+#endif
+  return LOCAL_PVAR; /* Pvar was local */
 } /* end get_pvar_name */
 
 /************************************************************************/
@@ -238,19 +238,18 @@ LispPTR get_fn_fvar_name(struct fnhead *fnobj, DLword offset) {
   first_table = (NAMETABLE *)((DLword *)fnobj + fnobj->fvaroffset);
   second_table = (NAMETABLE *)((DLword *)first_table + fnobj->ntsize);
 #ifdef BIGATOMS
-  while (*(second_table) != (VTY_FVAR | offset))
+  while (*second_table != (VTY_FVAR | offset))
 #else
   while (GETWORD(second_table) != (VTY_FVAR | offset))
 #endif /* BIGATOMS */
-
   {
     first_table++;
     second_table++;
   }
 #ifdef BIGATOMS
-  return ((LispPTR) * (first_table));
+  return *first_table;
 #else
-  return ((LispPTR)GETWORD(first_table));
+  return (LispPTR)GETWORD(first_table);
 #endif /* BIGATOMS */
 
 } /* end get_fvar_name */
@@ -265,12 +264,12 @@ LispPTR get_fn_fvar_name(struct fnhead *fnobj, DLword offset) {
 
 LispPTR get_fvar_name(struct frameex1 *fx_addr68k, DLword offset) {
 #ifdef BIGVM
-  return (
-      get_fn_fvar_name((struct fnhead *)NativeAligned4FromLAddr((fx_addr68k)->fnheader), offset));
+  return
+      get_fn_fvar_name((struct fnhead *)NativeAligned4FromLAddr((fx_addr68k)->fnheader), offset);
 #else
-  return (get_fn_fvar_name((struct fnhead *)NativeAligned4FromLAddr(
+  return get_fn_fvar_name((struct fnhead *)NativeAligned4FromLAddr(
                                ((int)(fx_addr68k)->hi2fnheader << 16) | (fx_addr68k)->lofnheader),
-                           offset));
+                           offset);
 #endif /* BIGVM */
 } /* end get_fvar_name */
 
