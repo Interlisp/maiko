@@ -134,16 +134,15 @@ int main(int argc, char *argv[]) {
   {
     Display *Xdisplay = XOpenDisplay(displayName);
 
-    if (Xdisplay) {
-      /* success connecting to X server. Close it now, it will be reopened by ldex */
-      XCloseDisplay(Xdisplay);
-      filetorun = LDEX;
-      goto run;
-    } else {
+    if (!Xdisplay) {
       (void)fprintf(stderr, "Unable to open X11 display %s\n",
                     displayName ? displayName : "from DISPLAY");
       exit(1);
     }
+    /* success connecting to X server. Close it now, it will be reopened by ldex */
+    XCloseDisplay(Xdisplay);
+    filetorun = LDEX;
+    goto run;
   }
 #endif /* XWINDOW */
 
