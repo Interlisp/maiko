@@ -246,7 +246,7 @@ retry: /* this is retry entry after MAKE_FXCOPY etc */
       print(TopOfStack);
       printf("\n");
 #endif
-      return (0); /* normal return */
+      return 0; /* normal return */
     }
 
   } /* FSB end */
@@ -265,12 +265,11 @@ retry: /* this is retry entry after MAKE_FXCOPY etc */
   } else {
     if ((next68k == IVar) || (BFRAMEPTR(currentBF)->usecnt == 0)) {
       goto another;
-    } else {
-      error("Shouldn't");
     }
+    error("Shouldn't");
   }
   error("Control reached end of slowreturn()!");
-  return (NIL); /* NOT REACHED */
+  return NIL; /* NOT REACHED */
 } /* slowreturn end */
 
 #define MAXSAFEUSECOUNT 200
@@ -284,7 +283,7 @@ void incusecount68k(FX *fx68k) {
 
   CHECK_FX(fx68k);
 
-  if ((++(fx68k->usecount)) > MAXSAFEUSECOUNT) {
+  if ((++fx68k->usecount) > MAXSAFEUSECOUNT) {
     error("MP9324:Stack frame use count maximum exceeded");
   }
 
