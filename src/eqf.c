@@ -174,12 +174,12 @@ LispPTR N_OP_eqlop(LispPTR arg1, LispPTR arg2) {
       }
       return (NIL);
 
-    default:
+    default: {
       if (Numberp(arg1)) {
         ERROR_EXIT(arg2);
-      } else {
-        return (NIL);
       }
+      return (NIL);
+    }
   }
 
 } /* end N_OP_eqlop */
@@ -296,9 +296,9 @@ LispPTR N_OP_eqq(LispPTR arg1, LispPTR arg2) /* CL:=    opcode 0377 */
         case TYPE_FIXP:
           if (FIXP_VALUE(arg1) == FIXP_VALUE(arg2)) {
             return (ATOM_T);
-          } else {
-            return (NIL);
           }
+          return (NIL);
+
         case TYPE_FLOATP: goto checkfloats;
         default: ERROR_EXIT(arg2);
       }
