@@ -127,11 +127,12 @@ void init_ifpage(unsigned sysout_size) {
   if ((!Storage_expanded) && (InterfacePage->dllastvmempage != new_lastvmem)) {
     (void)fprintf(stderr, "You can't expand VMEM\n");
     exit(-1);
-  } else { /* Set value which will be set to \\LASTVMEMFILEPAGE in LISP */
-    InterfacePage->dllastvmempage = new_lastvmem;
-    /* Also you can expand lisp space even if \\STOAGEFULL was T */
-    *STORAGEFULL_word = NIL;
   }
+  /* Set value which will be set to \\LASTVMEMFILEPAGE in LISP */
+  InterfacePage->dllastvmempage = new_lastvmem;
+  /* Also you can expand lisp space even if \\STOAGEFULL was T */
+  *STORAGEFULL_word = NIL;
+
   /* Set current process size */
   InterfacePage->process_size = sysout_size;
 
