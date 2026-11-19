@@ -82,10 +82,11 @@ unsigned sysout_loader(const char *sysout_file_name, unsigned sys_size) {
 
   /* Checks for specifying the process size (phase I) */
   /* If sys_size == 0 figure out the proper size later */
-  if ((sys_size != 0) && (sys_size < DEFAULT_PRIME_SYSOUTSIZE)) {
+  if (sys_size != 0 && sys_size < DEFAULT_PRIME_SYSOUTSIZE) {
     perror("You have to specify more than 8MB for process size");
     exit(-1);
-  } else if (sys_size > MAX_EXPLICIT_SYSOUTSIZE) {
+  }
+  if (sys_size > MAX_EXPLICIT_SYSOUTSIZE) {
     perror("256Mb is the maximum legal sysout size.");
     exit(-1);
   }
