@@ -117,9 +117,8 @@ nextentry:
         GcreclaimLp(ptr);
         if (HTLPTR->contents == 0) {
           goto nextentry;
-        } else {
-          goto retry;
         }
+        goto retry;
       }
       offset = ((struct htcoll *)link)->next_free;
       if (offset) {
@@ -160,9 +159,8 @@ LispPTR gcmapunscan(void) {
         if (SinglerefP(offset)) {
           DelLink(link, prev, entry);
           goto retry;
-        } else {
-          GETGC((GCENTRY *)link) = offset & (~STKREFBIT);
         }
+        GETGC((GCENTRY *)link) = offset & (~STKREFBIT);
       }
       offset = ((struct htcoll *)link)->next_free;
       if (offset) {
