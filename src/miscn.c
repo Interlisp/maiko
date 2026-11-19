@@ -198,13 +198,11 @@ int OP_miscn(int misc_index, int arg_count) {
 
   /* A UFN request, so return 1 & don't change the Machine State */
 
-do_ufn:
-  return (1);
 lc_ufn:
   if (result == -2) {
     return (0); /* have built new stack frame */
-  } else {
-    goto do_ufn;
   }
+do_ufn:
+  return (1);
 
 } /* OP_miscn */
