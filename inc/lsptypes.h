@@ -574,6 +574,7 @@ typedef struct
 	/* 								*/
 	/****************************************************************/
 
+// NOLINTBEGIN(performance-no-int-to-ptr)
 #define GETBYTE(base) (* (unsigned char *) (3U^(UNSIGNED)(base)))
   /* GETBASEWORD only works if base points to a 32-bit boundary */
 #define GETBASEWORD(base, offset) GETWORDBASEWORD((base),(offset))
@@ -581,7 +582,7 @@ typedef struct
 #define GETWORD(base) (* (DLword *) (2U^(UNSIGNED)(base)))
 #define WORDPTR(base) ((DLword *)(2U^(UNSIGNED)(base)))
 #define BYTEPTR(base) ((char *) (3U^(UNSIGNED)(base)))
-
+// NOLINTEND(performance-no-int-to-ptr)
 #endif /* BYTESWAP */
 
 
