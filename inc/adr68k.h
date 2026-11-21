@@ -28,14 +28,14 @@
 */
 /**********************************************************************/
 
+#include "lspglob.h"
+#include "lispemul.h"
 #include <stddef.h>
 #include <stdio.h>
-#include "lispemul.h"
-#include "lspglob.h"
 
 static inline LispPTR LAddrFromNative(void *NAddr)
 {
-  if ((uintptr_t)NAddr & 1) {
+  if ((uintptr_t)NAddr & 1U) {
     printf("Misaligned pointer in LAddrFromNative %p\n", NAddr);
   }
   return (LispPTR)(((DLword *)NAddr) - Lisp_world);
@@ -48,7 +48,7 @@ static inline DLword *NativeAligned2FromLAddr(LispPTR LAddr)
 
 static inline LispPTR *NativeAligned4FromLAddr(LispPTR LAddr)
 {
-  if (LAddr & 1) {
+  if (LAddr & 1U) {
     printf("Misaligned pointer in NativeAligned4FromLAddr 0x%x\n", LAddr);
   }
   return (void *)(Lisp_world + LAddr);
@@ -56,7 +56,7 @@ static inline LispPTR *NativeAligned4FromLAddr(LispPTR LAddr)
 
 static inline LispPTR *NativeAligned4FromLPage(LispPTR LPage)
 {
-  return (void *)(Lisp_world + (LPage << 8));
+  return (void *)(Lisp_world + (LPage << 8U));
 }
 
 static inline DLword StackOffsetFromNative(void *SAddr)
@@ -76,7 +76,7 @@ static inline DLword *NativeAligned2FromStackOffset(DLword StackOffset)
 
 static inline LispPTR *NativeAligned4FromStackOffset(DLword StackOffset)
 {
-  if (StackOffset & 1) {
+  if (StackOffset & 1U) {
     printf("Misaligned StackOffset in NativeAligned4FromStackOffset 0x%hx\n", StackOffset);
   }
   return (void *)(Stackspace + StackOffset);
@@ -84,9 +84,9 @@ static inline LispPTR *NativeAligned4FromStackOffset(DLword StackOffset)
 
 static inline LispPTR LPageFromNative(void *NAddr)
 {
-  if ((uintptr_t)NAddr & 1) {
+  if ((uintptr_t)NAddr & 1U) {
     printf("Misaligned pointer in LPageFromNative %p\n", NAddr);
   }
-  return (LispPTR)((((DLword *)NAddr) - Lisp_world) >> 8);
+  return (LispPTR)((((DLword *)NAddr) - Lisp_world) >> 8U);
 }
 #endif /* ADR68K_H */
