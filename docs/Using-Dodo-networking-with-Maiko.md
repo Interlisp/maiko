@@ -12,7 +12,7 @@ packets ingoing from one connection to the other connections.
 
 The following sections describe the support for Dodo-networking added to
 Maiko. The Dodo Nethub support was implemented and tested with Linux on the x86_64
-architecture. However as only standard system calls for TCP/IP were used, adapting to other
+architecture. However, as only standard system calls for TCP/IP were used, adapting to other
 platforms if necessary should be possible.
 
 This extension allows Medley 3.51 running in a Maiko VM to use the XNS services
