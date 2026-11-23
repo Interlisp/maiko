@@ -72,19 +72,18 @@ void LispStringToCStr(LispPTR lispstring, char *cstring) {
 }
 
 int LispIntToCInt(LispPTR lispint) {
+  char msg[48];
   switch ((0xFFFF0000 & lispint)) {
     case S_POSITIVE: return (lispint & 0xFFFF);
     case S_NEGATIVE: return (lispint | 0xFFFF0000);
     default:
       if (GetTypeNumber(lispint) == TYPE_FIXP) {
         return *((int *)NativeAligned4FromLAddr(lispint));
-      } else {
-        char msg[200];
-        sprintf(msg, "Arg 0x%x isn't a lisp integer.", lispint);
-        error(msg);
-        /* NOTREACHED */
-        return (0);
       }
+      sprintf(msg, "Arg 0x%x isn't a lisp integer.", lispint);
+      error(msg);
+      /* NOTREACHED */
+      return (0);
   }
 }
 
