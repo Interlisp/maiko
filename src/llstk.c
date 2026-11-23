@@ -106,7 +106,8 @@ tryfsb:
       }
       new68k = (DLword *)oldfx68k;
       goto out;
-    } else if (StackOffsetFromNative(new68k) == InterfacePage->endofstack) {
+    }
+    if (StackOffsetFromNative(new68k) == InterfacePage->endofstack) {
       if ((StackOffsetFromNative(new68k) > LOLOC(*GuardStackAddr_word)) &&
           ((*STACKOVERFLOW_word) == NIL)) {
         at_eos = T; /* search FSB in earlier STACK area by freestackblock */
@@ -115,9 +116,9 @@ tryfsb:
         goto out;
       } else {
         /* These lines are different from Original Code */
-        return (0xFFFF); /* No space */
+        return 0xFFFF; /* No space */
       }
-    } /* else if end */
+    }
   }
 
   CHECK_FX(oldfx68k);
@@ -296,9 +297,9 @@ int do_stackoverflow(int incallp) {
 /******************************************************************/
 
 DLword *freestackblock(DLword n, StackWord *start68k, int align)
-/* size you want(in DLword) */
-/* searching will start68k at here */
-/* if Negative,it needn't align */
+/* n: size you want(in DLword) */
+/* start68k: searching will start here */
+/* align: if negative, it needn't align */
 {
   int wantedsize;
   StackWord *scanptr68k;
@@ -313,7 +314,7 @@ DLword *freestackblock(DLword n, StackWord *start68k, int align)
   /* compute actually size you needed */
   wantedsize = n + STACKAREA_SIZE + MINEXTRASTACKWORDS;
 
-  easp68k = (StackWord *)(NativeAligned2FromStackOffset(InterfacePage->endofstack));
+  easp68k = (StackWord *)NativeAligned2FromStackOffset(InterfacePage->endofstack);
 
   /*** DEBUG ***/
   S_CHECK(n > 2, "asking for block < 2 words long");
@@ -329,7 +330,7 @@ STARTOVER:
   }
 
 SCAN:
-  switch ((unsigned)(STKWORD(scanptr68k)->flags)) {
+  switch ((unsigned)STKWORD(scanptr68k)->flags) {
     case STK_FSB: goto FREESCAN;
     case STK_GUARD:
       if ((UNSIGNED)scanptr68k < (UNSIGNED)easp68k) {
@@ -338,9 +339,8 @@ SCAN:
       if (start68k) {
         scanptr68k = (StackWord *)NativeAligned2FromStackOffset(InterfacePage->stackbase);
         goto SCAN;
-      } else {
-        goto NEWPAGE;
       }
+      goto NEWPAGE;
     case STK_FX:
       scanptr68k = (StackWord *)NativeAligned2FromStackOffset(((FX *)scanptr68k)->nextblock);
       break;
@@ -381,10 +381,9 @@ NEWPAGE:
   easp68k = (StackWord *)extendstack();
   if (easp68k) {
     goto STARTOVER;
-  } else {
-    warn("freestackblock:StackFull MP9319");
-    return (0);
   }
+  warn("freestackblock:StackFull MP9319");
+  return 0;
 
 FREESCAN:
   freeptr68k = (STKBLK *)scanptr68k;
@@ -421,7 +420,7 @@ FREE:
     SETUPGUARDBLOCK(scanptr68k, n);
     MAKEFREEBLOCK(freeptr68k, wantedsize);
     MAKEFREEBLOCK(((DLword *)scanptr68k) + n, freesize - wantedsize - n);
-    return ((DLword *)scanptr68k);
+    return (DLword *)scanptr68k;
   }
   MAKEFREEBLOCK(freeptr68k, freesize);
 
