@@ -8,44 +8,48 @@
 /*	Manufactured in the United States of America.			*/
 /*									*/
 /************************************************************************/
+#include "commondefs.h" /* for error */
+#include "lispemul.h" /* for DLword */
+#include <dirent.h>   /* for MAXNAMLEN */
 #include <errno.h>
 #include <limits.h>   /* for NAME_MAX */
-#include <dirent.h>   /* for MAXNAMLEN */
-#include <string.h>  /* for strncpy in non-BYTESWAP case */
-#include "lispemul.h" /* for DLword */
-#include "commondefs.h" /* for error */
 
 #define	FDEV_PAGE_SIZE		512	/* 1 page == 512 byte */
 
-#define	RECOG_OLD		(S_POSITIVE | 0U)
-#define	RECOG_OLDEST		(S_POSITIVE | 1U)
-#define	RECOG_NEW		(S_POSITIVE | 2U)
-#define	RECOG_OLD_NEW		(S_POSITIVE | 3U)
-#define	RECOG_NON		(S_POSITIVE | 5U)
+enum RECOG {
+  RECOG_OLD = S_POSITIVE | 0U,
+  RECOG_OLDEST = S_POSITIVE | 1U,
+  RECOG_NEW = S_POSITIVE | 2U,
+  RECOG_OLD_NEW = S_POSITIVE | 3U,
+  RECOG_NON = S_POSITIVE | 5U,
+};
 
-#define	ACCESS_INPUT		(S_POSITIVE | 0U)
-#define	ACCESS_OUTPUT		(S_POSITIVE | 1U)
-#define	ACCESS_BOTH		(S_POSITIVE | 2U)
-#define	ACCESS_APPEND		(S_POSITIVE | 3U)
-
+enum ACCESS {
+  ACCESS_INPUT = S_POSITIVE | 0U,
+  ACCESS_OUTPUT = S_POSITIVE | 1U,
+  ACCESS_BOTH = S_POSITIVE | 2U,
+  ACCESS_APPEND = S_POSITIVE | 3U,
+};
 /* For getfileinfo */
-#define	LENGTH			(S_POSITIVE | 1U)
-#define	WDATE			(S_POSITIVE | 2U)
-#define	RDATE			(S_POSITIVE | 3U)
-#define	AUTHOR			(S_POSITIVE | 5U)
-#define	PROTECTION		(S_POSITIVE | 6U)
-#define	EOL			(S_POSITIVE | 7U)
-#define	ALL			(S_POSITIVE | 8U)
-#define INODE_LO		(S_POSITIVE | 9U)
-#define INODE_HI		(S_POSITIVE | 10U)
+enum GETFILEINFOPROP {
+  LENGTH = S_POSITIVE | 1U,
+  WDATE = S_POSITIVE | 2U,
+  RDATE = S_POSITIVE | 3U,
+  AUTHOR = S_POSITIVE | 5U,
+  PROTECTION = S_POSITIVE | 6U,
+  EOL = S_POSITIVE | 7U,
+  ALL = S_POSITIVE | 8U,
+  INODE_LO = S_POSITIVE | 9U,
+  INODE_HI = S_POSITIVE | 10U,
+};
 
 #define	ToLispTime(x)	((int)(x) + 29969152)
-			/* For getfileinfo. For WDATE&RDATE */
+			/* For getfileinfo. For WDATE & RDATE */
 			/* 29969152 == (timer.c)LISP_UNIX_TIME_DIFF */
 			/* - 61200 == - 17hours */
 
 #define	ToUnixTime(x)	((int)(x) - 29969152)
-			/* For getfileinfo. For WDATE&RDATE */
+			/* For getfileinfo. For WDATE & RDATE */
 			/* 29969152 == (timer.c)LISP_UNIX_TIME_DIFF */
 
 /*
@@ -75,66 +79,41 @@
 /*									*/
 /*		  L i s p S t r i n g T o C S t r i n g			*/
 /*									*/
-/*	Convert the Lisp string in Lisp into a null-terminated C	*/
-/*	string in C.  MaxLen is, for safety, the maximum length of	*/
-/*	the resulting string, so the buffer doesn't overflow and	*/
-/*	smash memory.							*/
+/*	Convert the Lisp string lisp_string into a null-terminated C	*/
+/*	string in c_string.  max_length is, for safety, the maximum     */
+/*	length of the resulting string, so the buffer doesn't overflow	*/
+/*	and smash memory.						*/
 /*									*/
 /*	WARNINGS:  The Lisp string is truncated to fit the C string	*/
 /*	without warning to the user.  FAT Lisp strings have only	*/
-/*	the low 8 bits of each character copied over.			*/
+/*	the low 8 bits of each character copied over.                   */
+/*	Not optimized for byte order, since not a performance hotspot   */
 /*									*/
 /************************************************************************/
-#ifndef BYTESWAP
-static void LispStringToCString(LispPTR Lisp, char *C, size_t MaxLen) {
-  OneDArray *lf_arrayp;
-  char *lf_base, *lf_dp;
-  short *lf_sbase;
-  size_t lf_length;
-  lf_arrayp = (OneDArray *)NativeAligned4FromLAddr(Lisp);
-  lf_length = min(MaxLen - 1, lf_arrayp->fillpointer);
-  lf_dp = (C);
+static void LispStringToCString(LispPTR lisp_string, char *c_string, size_t max_length) {
+  OneDArray *lf_arrayp = (OneDArray *)NativeAligned4FromLAddr(lisp_string);
+  u_char *lf_dp = (u_char *)c_string;
+  size_t lf_length = min(max_length - 1, lf_arrayp->fillpointer);
+  u_char *lf_base;
+  DLword *lf_sbase;
   switch (lf_arrayp->typenumber) {
     case THIN_CHAR_TYPENUMBER:
-      lf_base = ((char *)(NativeAligned2FromLAddr(lf_arrayp->base))) + ((int)(lf_arrayp->offset));
-      strncpy(lf_dp, lf_base, lf_length);
-      lf_dp[lf_length] = '\0';
+      lf_base = (u_char *)NativeAligned2FromLAddr(lf_arrayp->base) + (int)lf_arrayp->offset;
+      for (size_t lf_i = 0; lf_i < lf_length; lf_i++) {
+        *lf_dp++ = GETBYTE(lf_base++);  /* GETBYTE is a no-op in non-BYTESWAP case */
+      }
       break;
 
     case FAT_CHAR_TYPENUMBER:
-      lf_sbase = ((short *)(NativeAligned2FromLAddr(lf_arrayp->base))) + ((int)(lf_arrayp->offset));
-      for (size_t lf_i = 0; lf_i < (lf_length); lf_i++) *lf_dp++ = (char)(*lf_sbase++);
-      *lf_dp = '\0';
-      break;
-    default: error("LispStringToCString: Not a character array.\n");
-  }
-}
-#else  /* BYTESWAP == T CHANGED-BY-TAKE */
-static void LispStringToCString(LispPTR Lisp, char *C, size_t MaxLen) {
-  OneDArray *lf_arrayp;
-  char *lf_base, *lf_dp;
-  short *lf_sbase;
-  size_t lf_length;
-  lf_arrayp = (OneDArray *)(NativeAligned4FromLAddr(Lisp));
-  lf_length = min(MaxLen - 1, lf_arrayp->fillpointer);
-  lf_dp = (C);
-  switch (lf_arrayp->typenumber) {
-    case THIN_CHAR_TYPENUMBER:
-      lf_base = ((char *)(NativeAligned2FromLAddr(lf_arrayp->base))) + ((int)(lf_arrayp->offset));
-      for (size_t lf_i = 0; lf_i < lf_length; lf_i++) *lf_dp++ = GETBYTE(lf_base++);
-      break;
-
-    case FAT_CHAR_TYPENUMBER:
-      lf_sbase = ((short *)(NativeAligned2FromLAddr(lf_arrayp->base))) + ((int)(lf_arrayp->offset));
-      for (size_t lf_ii = 0; lf_ii < lf_length; lf_ii++) *lf_dp++ = (char)(GETWORD(lf_sbase++));
+      lf_sbase = NativeAligned2FromLAddr(lf_arrayp->base) + (int)lf_arrayp->offset;
+      for (size_t lf_i = 0; lf_i < lf_length; lf_i++) {
+        *lf_dp++ = (u_char)GETWORD(lf_sbase++);  /* GETWORD is a no-op in non-BYTESWAP case */
+      }
       break;
     default: error("LispStringToCString: Not a character array.\n");
   }
   *lf_dp = '\0';
 }
-
-#endif /* BYTESWAP */
-
 
 /************************************************************************/
 /*									*/
