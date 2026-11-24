@@ -73,15 +73,16 @@ void checkfor_storagefull(unsigned int npages) {
 
   switch (*STORAGEFULLSTATE_word & 0xffff) {
   case SFS_NOTSWITCHABLE:
-  case SFS_FULLYSWITCHED:
+  case SFS_FULLYSWITCHED: {
     if (pagesleft < 0) {
       while (T) {
         error("MP9320:Storage completely full");
       }
-    } else if ((pagesleft <= GUARD1STORAGEFULL) && (*STORAGEFULL_word != NIL)) {
+    }
+    if ((pagesleft <= GUARD1STORAGEFULL) && (*STORAGEFULL_word != NIL)) {
       *STORAGEFULL_word = S_POSITIVE;
       error(
-            "MP9325:Space getting VERY full.\
+          "MP9325:Space getting VERY full.\
 		Please save and reload a.s.a.p.");
     } else if (*STORAGEFULL_word == NIL) {
       *STORAGEFULL_word = ATOM_T;
@@ -89,6 +90,7 @@ void checkfor_storagefull(unsigned int npages) {
       int_state->storagefull = T;
       *PENDINGINTERRUPT_word = ATOM_T;
     }
+  }
 #ifdef DEBUG
     printf("\n checkfor_storagefull:DORECLAIM.....\n");
 #endif
@@ -251,21 +253,22 @@ static LispPTR dremove(LispPTR x, LispPTR l) {
   LispPTR z;
 
   if (Listp(l) == NIL) {
-    return (NIL);
+    return NIL;
   }
   if (x == car(l)) {
     if (cdr(l) != NIL) {
       rplaca(l, car(cdr(l)));
       rplacd(l, cdr(cdr(l)));
-      return (dremove(x, l));
+      return dremove(x, l);
     }
-    return (NIL);
+    return NIL;
   }
   z = l;
  lp:
   if (Listp(cdr(l)) == NIL) {
-    return (z);
-  } else if (x == car(cdr(l))) {
+    return z;
+  }
+  if (x == car(cdr(l))) {
     rplacd(l, cdr(cdr(l)));
   } else {
     l = cdr(l);
