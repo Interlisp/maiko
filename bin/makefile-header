@@ -16,8 +16,8 @@ CLANG_CFLAGS = -std=gnu99 -fno-strict-aliasing
 GCC_CFLAGS = -std=gnu99 -fno-strict-aliasing
 DEVSTUDIO_CFLAGS = -std=gnu99 -fno-strict-aliasing
 
-# Network implementations
-NETWORK = NONE # NONE, PCAP, SUN_DLPI, SUN_NIT, NETHUB
+# Network implementations NONE, PCAP, NETHUB, SUN_DLPI, SUN_NIT
+NETWORK = NETHUB
 NETWORK_CC_NONE =
 NETWORK_CC_PCAP = -DMAIKO_ENABLE_ETHERNET -DUSE_PCAP
 NETWORK_CC_NETHUB = -DMAIKO_ENABLE_ETHERNET -DUSE_NETHUB
