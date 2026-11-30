@@ -301,18 +301,6 @@ void flush_display_region(int x, int y, int w, int h) {
   TPRINT(("Exit flush_display_region\n"));
 #endif /* DOS */
 }
-#ifdef BYTESWAP
-void byte_swapped_displayregion(int x, int y, int w, int h) {
-  unsigned int *longptr;
-
-  /* Get QUAD byte aligned pointer */
-  longptr = (unsigned int *)(((UNSIGNED)((DLword *)DisplayRegion68k + (DLWORD_PERLINE * y)) +
-                              ((x + 7) >> 3)) &
-                             0xfffffffc);
-
-  bit_reverse_region((unsigned short *)longptr, w, h, DLWORD_PERLINE);
-} /* byte_swapped_displayregion end */
-#endif /* BYTESWAP */
 
 /************************************************************************/
 /*									*/

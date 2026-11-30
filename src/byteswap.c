@@ -77,31 +77,6 @@ const unsigned char reversedbits[256] = {
     0x0f, 0x8f, 0x4f, 0xcf, 0x2f, 0xaf, 0x6f, 0xef, 0x1f, 0x9f, 0x5f, 0xdf, 0x3f, 0xbf, 0x7f, 0xff,
 };
 
-/*unsigned short reverse_bits(word)
-  unsigned short word;
-  {
-    return ((reversedbits[(word>>8) & 0xFF] <<8) | reversedbits[word & 0xff]);
-  }
-******/
-#define reverse_bits(word) \
-  (DLword)((reversedbits[((word) >> 8) & 0xFF] << 8) | reversedbits[(word) & 0xff])
-
-void bit_reverse_region(unsigned short *top, int width, int height, int rasterwidth) {
-  int i;
-  unsigned j;
-  unsigned const wordwid = (((unsigned)width + 31) >> 5) << 1;
-  unsigned short *word;
-
-  for (i = 0; i < height; i++) {
-    word = top;
-    for (j = 0; j < wordwid; j++) {
-      GETWORD(word + j) = reverse_bits(GETWORD(word + j));
-    }
-    word_swap_page((unsigned short *)((UNSIGNED)word & 0xFFFFFFFE), (wordwid + 1) >> 1);
-    top += rasterwidth;
-  }
-}
-
 /************************************************************************/
 /*									*/
 /*		b y t e _ s w a p _ c o d e _ b l o c k			*/
