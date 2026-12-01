@@ -46,7 +46,7 @@ extern int Inited_Video;
 
 int Inited_TrueColor = NIL;
 
-int TrueColor_Op(LispPTR *args) {
+LispPTR TrueColor_Op(LispPTR *args) {
   int op, ret_value = NIL;
   /*
           N_GETNUMBER( args[0], op, bad_arg );
@@ -80,7 +80,7 @@ int TrueColor_Op(LispPTR *args) {
         } else {
           Overlay_Region(left, top, width, height, FALSE);
         } /* end if( args[2] ) */
-        ret_value = T;
+        ret_value = ATOM_T;
       } /* end if( arg[1] ) */
     } /* end case */
     break;
@@ -115,7 +115,7 @@ int TrueColor_Op(LispPTR *args) {
       } else { /* video region set */
         cgeight_video_region(left, top, width, height, TRUE);
       } /* end if( args[2] ) */
-      ret_value = T;
+      ret_value = ATOM_T;
     } /* end case */
     break;
     defaults:
@@ -133,7 +133,7 @@ extern int DisplayType;
 Pixrect *OverlayCursor, *OverlaySave;
 DLword *OverlayRegion68k;
 
-int TrueColor_Initialize(LispPTR overlay_bmbase) {
+LispPTR TrueColor_Initialize(LispPTR overlay_bmbase) {
   unsigned int pict, *ret_value;
   Pixrect *source;
   int mmapstat, size;
@@ -192,7 +192,7 @@ int TrueColor_Initialize(LispPTR overlay_bmbase) {
 
 DLword *VideoEnableRegion68k;
 
-int TrueColor_VideoInitialize(LispPTR videoenable_bmbase) {
+LispPTR TrueColor_VideoInitialize(LispPTR videoenable_bmbase) {
   Pixrect *source;
   int mmapstat, size;
 
@@ -222,7 +222,7 @@ int TrueColor_VideoInitialize(LispPTR videoenable_bmbase) {
   } /* end if( mmapstat ) */
 
   ScreenLocked = NIL;
-  return (T);
+  return (ATOM_T);
 
 } /* TrueColor_VideoInitialize */
 
