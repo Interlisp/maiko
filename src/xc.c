@@ -1229,7 +1229,7 @@ check_interrupt:
       HARD_PUSH(TOPOFSTACK);
       EXT;
       extended_frame = FALSE;
-      if (do_stackoverflow(NIL)) {
+      if (do_stackoverflow(false)) {
       stackoverflow_help:
         period_cnt = 60;
         need_irq = TRUE;

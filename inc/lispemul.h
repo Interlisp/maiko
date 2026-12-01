@@ -428,7 +428,7 @@ DOSTACKOVERFLOW(argnum,bytenum) if it needs hardreturn-cleanup
 **********************************************************/
 #define DOSTACKOVERFLOW(argnum, bytenum) \
   do {                                   \
-    if (do_stackoverflow(T)) {           \
+    if (do_stackoverflow(true)) {           \
       PushStack(S_POSITIVE | (argnum));  \
       contextsw(SubovFXP, bytenum, 1);   \
       return;                            \

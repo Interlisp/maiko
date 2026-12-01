@@ -19,6 +19,7 @@
 
 */
 /******************************************************************/
+#include <stdbool.h>      // for bool true false
 #include <stdio.h>        // for printf, putchar
 #include <string.h>       // for memset
 #include "address.h"      // for LOLOC
@@ -210,15 +211,15 @@ out:
 /*
         Func Name :     do_stackoverflow(incallp)
 
-                retval: If There is no space for stack then return 1
-                                        else return 0
+                retval: If There is no space for stack then return true
+                                        else return false
                 incallp:
-                        If Calling during function call,incallp=T
-                        else NIL
+                        If Calling during function call,incallp=true
+                        else false
         Edited by :     Take(March 28, 1988)
 */
 /******************************************************************/
-int do_stackoverflow(int incallp) {
+bool do_stackoverflow(bool incallp) {
   DLword newfx;
   DLword savenext;
   DLword *oldPVar;
@@ -251,7 +252,7 @@ int do_stackoverflow(int incallp) {
     /* To make immediately call HARDRESET */
     Irq_Stk_Check = 0;
     Irq_Stk_End = 0;
-    return (1); /* Whole space exhausted */
+    return true; /* Whole space exhausted */
   }
 
   /* Return from MOVEFRAME directly */
@@ -279,8 +280,8 @@ int do_stackoverflow(int incallp) {
     IVar += movedistance;
   } /* incallp */
 
-  return (0); /* Normal return */
-  /* If  incallp ,we CAN continue executing FN or APPLY by just returning */
+  return false; /* Normal return */
+  /* If  incallp, we CAN continue executing FN or APPLY by just returning */
   /* new PVar will set in funcall */
 } /* end do_stackoverflow */
 

@@ -1794,7 +1794,7 @@ void tedit_bltchar(const LispPTR *args) {
 #if defined(REALCURSOR)
 #ifndef COLOR
 /* Lisp addr hi-word, lo-word, ... */
-static int old_cursorin(DLword addrhi, DLword addrlo, int x, int w, int h, int y, int backward) {
+static bool old_cursorin(DLword addrhi, DLword addrlo, int x, int w, int h, int y, int backward) {
 #ifdef INIT
   init_kbd_startup;
 #endif
@@ -1803,21 +1803,21 @@ static int old_cursorin(DLword addrhi, DLword addrlo, int x, int w, int h, int y
   else if (addrhi == DISPLAY_HI + 1)
     y = (addrlo + DLWORDSPER_SEGMENT) / DisplayRasterWidth;
   else
-    return (NIL);
+    return false;
 
   if (backward)
     y -= h;
 
   if ((x < MOUSEXR) && (x + w > MOUSEXL) && (y < MOUSEYH) && (y + h > MOUSEYL))
-    return (T);
+    return true;
   else
-    return (NIL);
+    return false;
 }
 
 #else
 /* For MONO and COLOR */
 /* Lisp addr hi-word, lo-word, ... */
-static int old_cursorin(DLword addrhi, DLword addrlo, int x, int w, int h, int y, int backward) {
+static bool old_cursorin(DLword addrhi, DLword addrlo, int x, int w, int h, int y, int backward) {
   DLword *base68k;
   extern int MonoOrColor;
   extern int displaywidth;
@@ -1831,31 +1831,31 @@ static int old_cursorin(DLword addrhi, DLword addrlo, int x, int w, int h, int y
     else if (addrhi == DISPLAY_HI + 1)
       y = (addrlo + DLWORDSPER_SEGMENT) / DisplayRasterWidth;
     else
-      return (NIL);
+      return false;
 
     if (backward)
       y -= h;
 
     if ((x < MOUSEXR) && (x + w > MOUSEXL) && (y < MOUSEYH) && (y + h > MOUSEYL))
-      return (T);
+      return true;
     else
-      return (NIL);
+      return false;
   } /* MONO case end */
   else {
     base68k = NativeAligned2FromLAddr(addrhi << 16 | addrlo);
     if ((ColorDisplayRegion68k <= base68k) && (base68k <= COLOR_MAX_Address)) {
       y = (base68k - ColorDisplayRegion68k) / displaywidth;
     } else
-      return (NIL);
+      return false;
 
     if (backward)
       y -= h;
     /*  printf("old_c:x=%d,y=%d,w=%d,h=%d\n",x,y,w,h);*/
     if ((x < MOUSEXR) && ((x + (w >> 3)) > MOUSEXL) && (y < MOUSEYH) &&
         (y + h > MOUSEYL)) { /* printf("old_c T\n");*/
-      return (T);
+      return true;
     } else
-      return (NIL);
+      return false;
   } /* COLOR case end */
 }
 #endif /* COLOR */

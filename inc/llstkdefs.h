@@ -1,8 +1,11 @@
 #ifndef LLSTKDEFS_H
 #define LLSTKDEFS_H 1
+#include <stdbool.h>
+
 #include "lispemul.h" /* for DLword */
 #include "stack.h" /* for FX, StackWord, Bframe */
-int do_stackoverflow(int incallp);
+
+bool do_stackoverflow(bool incallp);
 DLword *freestackblock(DLword n, StackWord *start68k, int align);
 void decusecount68k(FX *frame68k);
 void flip_cursorbar(int n);
