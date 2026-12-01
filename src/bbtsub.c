@@ -1593,7 +1593,7 @@ static LispPTR sfffixy(DISPLAYDATA *displaydata68k, CHARSETINFO *csinfo68k, PILO
 
   pbt68k->pbtheight =
       IMAX(0, top - (IMAX(y - displaydata68k->ddcharsetdescent, displaydata68k->ddclippingbottom)));
-  return (T);
+  return (ATOM_T);
 
 } /* sfffixy */
 
@@ -1634,7 +1634,7 @@ static LispPTR changecharset_display(DISPLAYDATA *displaydata68k, DLword charset
     printf("CCD2 num=%d\n", num);
     pbt68k->pbtsourcehi = addr >> 16;
     pbt68k->pbtsourcelo = addr; /* don't care REFCNT */
-    return (T);
+    return (ATOM_T);
   }
 } /* changecharset_display */
 #endif
