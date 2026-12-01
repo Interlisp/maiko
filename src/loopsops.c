@@ -166,7 +166,7 @@ int LCTypeOf(LispPTR thing, LispPTR typename) {
   }
 #else
   for (dtd68k = (struct dtd *)GetDTD(GetTypeNumber(thing));
-       typename != dtd68k->dtd_namelo + (dtgd68k->dtd_namehi << 16);
+       typename != dtd68k->dtd_namelo + (dtd68k->dtd_namehi << 16);
        dtd68k = (struct dtd *)GetDTD(dtd68k->dtd_supertype)) {
     if (dtd68k->dtd_supertype == 0)
       return 0;
