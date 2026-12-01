@@ -530,7 +530,7 @@ LispPTR VideoFile_Position(LispPTR *args) {
 
   status = position_rasterfile(videofile, n);
   if (status) {
-    return (T);
+    return (ATOM_T);
   } /* end if( status ) */
 bad_arg:
   return (NIL);
@@ -559,7 +559,7 @@ LispPTR Picture_Op(LispPTR *args) {
     case VIDEOFILE_POSITION:
       ret_value = VideoFile_Position(args);
       break;
-    defaults:
+    default:
       ret_value = NIL;
       break;
   } /* end switch( op ) */
