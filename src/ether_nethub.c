@@ -47,11 +47,10 @@
 extern int      ether_enabled; /* 0/1 should ethernet be turned on */
 extern int      ether_fd;      /* file descriptor for ether socket */
 extern u_char   ether_host[6]; /* 48 bit address of this node */
-extern const u_char   broadcast[6];
+extern const u_char broadcast[6];
 extern int      ether_bsize;   /* if nonzero then a receive is pending */
 extern u_char  *ether_buf;     /* address of receive buffer */
 extern LispPTR *PENDINGINTERRUPT68k;
-extern fd_set   LispReadFds;
 
 /*
 **  --- nethub configuration data --------------------------------------------------
@@ -59,12 +58,6 @@ extern fd_set   LispReadFds;
 
 static char* nethubHost = NULL;
 static int   nethubPort = 3333;
-static int   mac0 = 0xCA;
-static int   mac1 = 0xFF;
-static int   mac2 = 0xEE;
-static int   mac3 = 0x12;
-static int   mac4 = 0x34;
-static int   mac5 = 0x56;
 
 void setNethubHost(char* host) {
   if (host && *host) {
@@ -87,13 +80,13 @@ void setNethubMac(int m0, int m1, int m2, int m3, int m4, int m5) {
       && m3 >= 0 && m3 <= 255
       && m4 >= 0 && m4 <= 255
       && m5 >= 0 && m5 <= 255) {
-    mac0 = m0;
-    mac1 = m1;
-    mac2 = m2;
-    mac3 = m3;
-    mac4 = m4;
-    mac5 = m5;
-    DBPRINT(("nh :: mac now: %02X-%02X-%02X-%02X-%02X-%02X\n", mac0, mac1, mac2, mac3, mac4, mac5));
+    ether_host[0] = m0;
+    ether_host[1] = m1;
+    ether_host[2] = m2;
+    ether_host[3] = m3;
+    ether_host[4] = m4;
+    ether_host[5] = m5;
+    DBPRINT(("nh :: mac now: %02X-%02X-%02X-%02X-%02X-%02X\n", m0, m1, m2, m3, m4, m5));
   }
 }
 
@@ -134,32 +127,24 @@ static void dblwordsSwap(u_char* basePtr, int forBytes) {
 */
 
 void init_ether(void) {
-  /* because the rest of the system expects it to be called init_ether() */
-  if (ether_enabled == 0) return;
-  connectToHub();
+  /* there is no one-time initialization necessary here.
+   * all per-connection initialization is done in connectToHub when
+   * the ethernet "controller" is reset.
+   */
 }
 
 void connectToHub(void) {
   static const int one = 1;
-
-  if (nethubHost == NULL) {
-    return;
-  }
-  if (ether_fd > -1) {
-    return;
-  }
-
+  int conres;
+  
   log_debug(("connectToHub() - begin\n"));
+  if (!ether_enabled || ether_fd > -1) {
+    log_debug(("connectToHub() - ethernet not enabled or already connected\n"));
+    return;
+  }
 
-  ether_host[0] = mac0;
-  ether_host[1] = mac1;
-  ether_host[2] = mac2;
-  ether_host[3] = mac3;
-  ether_host[4] = mac4;
-  ether_host[5] = mac5;
 
   log_debug(("  resolving nethub hostname\n"));
-
   struct hostent *host = gethostbyname(nethubHost);
   if (host == NULL || host->h_addr_list == NULL) {
     log_debug(("connectToHub(): hostname '%s' cannot be resolved\n", nethubHost));
@@ -185,17 +170,17 @@ void connectToHub(void) {
     perror("connectToHub() - setsockopt(TCP_NODELAY) failed");
   }
 
-  if (connect(ether_fd, (struct sockaddr*)&hubaddr, sizeof(hubaddr)) < 0) {
+  /* timer interrupts can interfere with connect() */
+  int_block();
+  conres = connect(ether_fd, (struct sockaddr*)&hubaddr, sizeof(hubaddr));
+  int_unblock();
+  if (conres < 0) {
     perror("connectToHub() - connect failed");
     close(ether_fd);
     ether_fd = -1;
     log_info(("connectToHub(): FAILED to connect to nethub\n"));
     return;
   }
-  log_debug(("  connected to nethub, ether_fd = %d\n", ether_fd));
-
-  FD_SET(ether_fd, &LispReadFds);
-  log_debug(("  added ether_fd to LispReadFds\n"));
 
   log_debug(("connectToHub() - end\n\n"));
   log_info(("connectToHub() - connected to nethub\n"));
@@ -203,6 +188,7 @@ void connectToHub(void) {
 }
 
 static void disconnectFromHub(void) {
+  log_debug(("disconnectFromHub() - begin\n"));
   if (ether_fd > -1) {
     close(ether_fd);
     ether_fd = -1;
@@ -210,6 +196,7 @@ static void disconnectFromHub(void) {
     log_info(("disconnectFromHub() - disconnected from nethub\n"));
     log_all(("disconnectFromHub() - disconnected from nethub\n"));
   }
+  log_debug(("disconnectFromHub() - end\n"));
 }
 
 
@@ -244,14 +231,17 @@ static int recvPacket(void) {
    * XIP packet being received
    */
   rcvLen = recv(ether_fd, &bLen, sizeof(bLen), MSG_DONTWAIT);
-  if (rcvLen < 0 && errno != EAGAIN && errno != EWOULDBLOCK) {
-    perror("recvPacket() :: recv(ether_fd, &bLen, sizeof(bLen), MSG_DONTWAIT)");
+  if (rcvLen <= 0) {
+    if (rcvLen == 0) {
+      log_debug(("recvPacket() :: connection closed by remote host"));
+    } else if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR) {
+      log_debug(("  recvPacket() :: no packet available or receive interrupted -> return 0\n"));
+      return 0;
+    } else {
+      perror("recvPacket() :: recv(ether_fd, &bLen, sizeof(bLen), MSG_DONTWAIT)");
+    }
     disconnectFromHub();
     return -1;
-  }
-  if (rcvLen <= 0) {
-    log_debug(("  recvPacket() :: no network packet available -> return 0\n"));
-    return 0;
   }
 
   bLen = ntohs(bLen);
@@ -276,14 +266,17 @@ static int recvPacket(void) {
   /* continue reading the XIP packet of the just determined size
    */
   rcvLen = recv(ether_fd, ether_buf, bLen, MSG_DONTWAIT);
-  if (rcvLen < 0 && errno != EAGAIN && errno != EWOULDBLOCK) {
-    perror("recvPacket() :: recv(ether_fd, ether_buf, bLen, MSG_DONTWAIT)");
+  if (rcvLen <= 0) {
+    if (rcvLen == 0) {
+      log_debug(("recvPacket() :: connection closed by remote host"));
+    } else if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR) {
+      log_debug(("  recvPacket() :: no packet available or receive interrupted -> return 0\n"));
+      return 0;
+    } else {
+      perror("recvPacket() :: recv(ether_fd, ether_buf, bLen, MSG_DONTWAIT)");
+    }
     disconnectFromHub();
     return -1;
-  }
-  if (rcvLen <= 0) {
-    log_debug(("  recvPacket() :: no network packet available -> return 0\n"));
-    return 0;
   }
 
   if (bLen != rcvLen) {
@@ -317,7 +310,6 @@ static int recvPacket(void) {
   ((DLETHERCSB *)IOPage->dlethernet)->DLFIRSTICB = bLen;
   ether_bsize = 0;
 
-
   return bLen;
 }
 
@@ -332,7 +324,7 @@ static int sendPacket(u_char *source, int sourceLen) {
     log_debug(("  sendPacket() :: not connected to hub !!!\n"));
     return -1;
   }
-  
+
   if (sourceLen < 14) {
     log_debug(("  sendPacket() :: invalid packet length: %d !!!\n", sourceLen));
     return -1;
@@ -369,12 +361,15 @@ static int sendPacket(u_char *source, int sourceLen) {
 /************************************************************************/
 LispPTR ether_suspend(LispPTR args[])
 {
-  if (nethubHost == NULL) {
-    return (ATOM_T);
+  if (!ether_enabled) {
+    return ATOM_T;
   }
-  log_debug(("ether_suspend() -- ignored!\n\n"));
+  if (ether_fd > -1) {
+    int_io_close(ether_fd);
+    log_debug(("ether_suspend() -- turned off ether_fd interrupts\n\n"));
+  }
   log_info(("ether_suspend()\n"));
-  return (ATOM_T);
+  return ATOM_T;
 }
 
 
@@ -387,14 +382,19 @@ LispPTR ether_suspend(LispPTR args[])
 /************************************************************************/
 LispPTR ether_resume(LispPTR args[])
 {
-  if (nethubHost == NULL) {
-    return (ATOM_T);
-  }
   log_debug(("ether_resume() - begin\n"));
+  if (!ether_enabled) {
+    log_debug(("ether_resume() - end (not enabled)\n"));
+    return ATOM_T;
+  }
+  if (ether_fd < 0) {
+      log_debug(("ether_resume() - end (not connected)\n\n"));
+      return NIL;
+  }
   int_io_open(ether_fd);
-  log_debug(("ether_resume() - end\n\n"));
+  log_debug(("ether_resume() - end turned on ether_fd interrupts\n\n"));
   log_info(("ether_resume()\n"));
-  return (ATOM_T);
+  return ATOM_T;
 }
 
 
@@ -407,23 +407,13 @@ LispPTR ether_resume(LispPTR args[])
 /************************************************************************/
 LispPTR ether_ctrlr(LispPTR args[])
 {
-  if (nethubHost == NULL) {
-    return (NIL);
-  }
   log_debug(("ether_ctrlr() - begin\n"));
-
-  connectToHub();
-
-  if (ether_fd < 0) {
-    log_debug(("ether_ctrlr() - end -> NIL\n\n"));
-    log_info(("ether_ctrlr() -> NIL\n"));
-    return (NIL);
-  } else {
-    int_io_open(ether_fd);
-    log_debug(("ether_ctrlr() - end -> ATOM_T\n\n"));
-    log_info(("ether_ctrlr() -> ATOM_T\n"));
-    return (ATOM_T);
+  if (ether_enabled) {
+    log_debug(("ether_ctrlr() - end (present)\n"));
+    return ATOM_T;
   }
+  log_debug(("ether_ctrlr() - end (not present)\n"));
+  return NIL;
 }
 
 
@@ -433,20 +423,21 @@ LispPTR ether_ctrlr(LispPTR args[])
  **********************************************************************/
 LispPTR ether_reset(LispPTR args[])
 {
-  if (nethubHost == NULL) {
-    return (NIL);
-  }
   log_debug(("ether_reset() - begin\n"));
-  
-  if (ether_fd < 0) {
-    log_debug(("ether_reset() - end -> NIL\n\n"));
-    log_info(("ether_reset() -> NIL\n"));
-    return (NIL);
+  if (!ether_enabled) {
+    return NIL;
   }
+
   ether_bsize = 0; /* deactivate receiver */
+  disconnectFromHub();
+  connectToHub();
+  if (ether_fd < 0) {
+    log_debug(("ether_reset() - end -> not connected -> NIL\n\n"));
+    return NIL;
+  }
   log_debug(("ether_reset() - end -> ATOM_T\n\n"));
   log_info(("ether_reset() -> ATOM_T\n"));
-  return (ATOM_T);
+  return ATOM_T;
 }
 
 
@@ -474,8 +465,8 @@ LispPTR ether_get(LispPTR args[])
   u_char *target;
   int maxByteCount;
 
-  if (nethubHost == NULL) {
-    return (NIL);
+  if (!ether_enabled) {
+    return NIL;
   }
   log_debug(("ether_get() - begin\n"));
 
@@ -491,12 +482,12 @@ LispPTR ether_get(LispPTR args[])
   log_debug(("ether_get() ::  receivedBytes: %d bytes\n", receivedBytes));
   if (receivedBytes <= 0) {
     log_debug(("ether_get() - end -> NIL\n\n"));
-    return (NIL);
+    return NIL;
   }
 
   log_debug(("ether_get() - end -> ATOM_T\n\n"));
   log_info(("ether_get(): received packet, len = %d bytes\n", receivedBytes));
-  return (ATOM_T);
+  return ATOM_T;
 }
 
 
@@ -507,8 +498,8 @@ LispPTR ether_get(LispPTR args[])
  **********************************************************************/
 LispPTR ether_send(LispPTR args[])
 {
-  if (nethubHost == NULL) {
-    return (NIL);
+  if (!ether_enabled) {
+    return NIL;
   }
   log_debug(("ether_send() - begin\n"));
 
@@ -528,12 +519,12 @@ LispPTR ether_send(LispPTR args[])
   if (bytesSent < 0) {
     log_debug(("ether_send() - failed (bytesSent: %d bytes) -> NIL\n\n", bytesSent));
     log_info(("ether_send(): FAILED to send packet, len = %d\n", byteCount));
-    return (NIL);
+    return NIL;
   }
-  
+
   log_debug(("ether_send() - end -> ATOM_T\n\n"));
   log_info(("ether_send(): sent packet, len = %d\n", bytesSent));
-  return (ATOM_T);
+  return ATOM_T;
 }
 
 /**********************************************************************
@@ -543,7 +534,7 @@ LispPTR ether_send(LispPTR args[])
 LispPTR ether_setfilter(LispPTR args[])
 {
   log_debug(("ether_setfilter() - ????\n\n"));
-  return (NIL);
+  return NIL;
 }
 
 
@@ -557,7 +548,7 @@ LispPTR check_ether(void)
   struct pollfd pfds[1];
 
   if (ether_fd < 0) {
-    return (NIL);
+    return NIL;
   }
   log_debug(("check_ether() - begin\n"));
   pfds[0].fd = ether_fd;
@@ -566,24 +557,23 @@ LispPTR check_ether(void)
   poll(pfds, 1, 0);
   if (!(pfds[0].revents & POLLIN)) {
     log_debug(("check_ether() - poll end -> NIL\n\n"));
-    return (NIL);
+    return NIL;
   }
   receivedBytes = recvPacket();
   if (receivedBytes <= 0) {
     log_debug(("check_ether() - data end -> NIL\n\n"));
-    return (NIL);
+    return NIL;
   }
 
   ((INTSTAT *)NativeAligned4FromLAddr(*INTERRUPTSTATE_word))->ETHERInterrupt = 1;
   Irq_Stk_Check = Irq_Stk_End = 0; /* ??? */
-  *PENDINGINTERRUPT68k = (ATOM_T);
+  *PENDINGINTERRUPT68k = ATOM_T;
   log_debug(("check_ether() :: raised LISP interrupt\n"));
   log_debug(("check_ether() :: INTERRUPTSTATE_word   = 0x%08X\n",
              *((int*)NativeAligned4FromLAddr(*INTERRUPTSTATE_word))));
   log_info(("check_ether(): received packet, len = %d bytes\n", receivedBytes));
   log_debug(("check_ether() - end -> ATOM_T\n\n"));
-  return (ATOM_T);
+  return ATOM_T;
 }
 
 #endif /* defined(MAIKO_ENABLE_ETHERNET) && defined(USE_NETHUB) */
-
