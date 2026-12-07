@@ -128,7 +128,7 @@ ENDIF()
 # the following 2 lines should produce a dropdown-box in the cmake-gui
 # but this will happen only after running the command line version of cmake,
 # possibly after "clearing the cache" (i.e. starting with a fresh build directory)
-SET(MAIKO_NETWORK_TYPE NONE CACHE STRING "Type of network implementation to use: one of: NONE, PCAP, SUN_DLPI, SUN_NIT, NETHUB")
+SET(MAIKO_NETWORK_TYPE NETHUB CACHE STRING "Type of network implementation to use: one of: NONE, PCAP, SUN_DLPI, SUN_NIT, NETHUB")
 SET_PROPERTY(CACHE MAIKO_NETWORK_TYPE PROPERTY STRINGS NONE PCAP SUN_DLPI SUN_NIT NETHUB)
 
 # configure networking implementation to use
